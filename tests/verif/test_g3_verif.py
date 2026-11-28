@@ -345,12 +345,17 @@ def test_notifications_go_per_pairing_and_carry_counts_only(world: World) -> Non
     assert len(hook_posts.posts) == 1
     for _url, body, headers in ntfy_posts.posts + hook_posts.posts:
         text = body.decode() + json.dumps(headers)
-        for secret in ("CONFIDENTIAL", "confidential-topic", "item-key-1", UID1, a.key_id):
+        for secret in ("CONFIDENTIAL", "confidential-topic", "item-key-1", UID1):
             assert secret not in text
+    # J8-L4 (R06, D11): the webhook names the pairing by its key_id and never carries the ntfy topic; ntfy names
+    # neither (the topic is in its URL only).
+    assert a.key_id not in ntfy_posts.posts[0][1].decode()
+    assert a.topic not in hook_posts.posts[0][1].decode() + json.dumps(hook_posts.posts[0][2])
     _url, body, headers = hook_posts.posts[0]
     assert headers["X-Veilleur-Signature"] == "sha256=" + hmac.new(key, body, hashlib.sha256).hexdigest()
     sent = json.loads(body)
-    assert sent["topic"] == a.topic and sent["reports"] >= 1 and sent["failing_sources"] == 0
+    assert "topic" not in sent
+    assert sent["pairing"] == a.key_id and sent["reports"] >= 1 and sent["failing_sources"] == 0
     # A round without any report sends nothing (EF-44, EF-52).
     world.clock.advance(hours=1)
     assert round.run_round(core).reports == 0

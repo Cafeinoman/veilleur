@@ -1,5 +1,11 @@
 # Notes de version
 
+## Prochaine version
+
+### Changements
+
+- **Webhook** : le corps désigne le jumelage par son `key_id`, dans un membre `pairing`, et ne transmet plus son `topic` ntfy, dont un tiers aurait pu se servir pour lire les notifications du jumelage. Un récepteur de webhook qui lisait `topic` doit lire `pairing` à la place.
+
 ## 0.1.0
 
 Première version publique. C'est une version **alpha** : le protocole et les formats de données peuvent encore changer.

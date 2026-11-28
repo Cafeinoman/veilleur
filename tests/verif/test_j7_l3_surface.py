@@ -12,6 +12,7 @@ from __future__ import annotations
 import ast
 import importlib
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -339,8 +340,21 @@ def test_the_notifiers_send_as_before() -> None:
                 posts.append((type(error).__name__, str(error)))
         return posts
 
+    def as_changed_by_j8_l4(posts: list[Any]) -> list[Any]:
+        """The one change since J7-L3 (R06, D11): the webhook body names the pairing by key_id, not by ntfy topic."""
+        changed: list[Any] = []
+        for post in posts:
+            if isinstance(post, tuple) and len(post) == 3 and post[0] == "https://hook.example.org/":
+                document = json.loads(post[1])
+                assert document.pop("topic") == target.topic
+                document["pairing"] = target.key_id
+                body = json.dumps(document, sort_keys=True, separators=(",", ":")).encode("ascii")
+                post = (post[0], body, {**post[2], "X-Veilleur-Signature": notifiers.webhook.sign(b"k" * 32, body)})
+            changed.append(post)
+        return changed
+
     for status in (200, 204, 302, 403, 500):
-        assert run(notifiers, status) == run(former, status)
+        assert run(notifiers, status) == as_changed_by_j8_l4(run(former, status))
     for language in ("en", "fr"):
         assert notifiers.message(RoundCounts(1, 0, 3), language) == former.message(RoundCounts(1, 0, 3), language)
     assert notifiers.TIMEOUT == former.TIMEOUT and notifiers.SIGNATURE_HEADER == former.SIGNATURE_HEADER

@@ -25,8 +25,10 @@ def sign(key: bytes, body: bytes) -> str:
 class WebhookNotifier:
     """POSTs a JSON document signed with HMAC-SHA256 under the webhook's own key:
 
-        {"event": "round", "topic": ..., "reports": n, "new_items": n, "failing_sources": n, "sent_at": ...}
+        {"event": "round", "pairing": key_id, "reports": n, "new_items": n, "failing_sources": n, "sent_at": ...}
 
+    `pairing` is the pairing's `key_id`, which already travels in clear in its requests; the ntfy topic is never sent
+    to the webhook, a third party that must not be able to read the pairing's notifications (R06).
     `sent_at` (UTC) lets the receiver refuse an old notification sent again.
     """
 
@@ -39,7 +41,7 @@ class WebhookNotifier:
     def notify(self, target: NotificationTarget, counts: RoundCounts) -> None:
         document = {
             "event": "round",
-            "topic": target.topic,
+            "pairing": target.key_id,
             "reports": counts.reports,
             "new_items": counts.new_items,
             "failing_sources": counts.failing_sources,

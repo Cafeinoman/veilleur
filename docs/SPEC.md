@@ -173,7 +173,8 @@ métier ; la publication sur PyPI (ADR-0021).
 - **EF-52** — MUST, livré (R06). Notification après chaque tour qui a produit des rapports ou une alerte : greffons
   `veilleur.notifiers` ; fournis `ntfy` (sujet par jumelage, jeton d'accès) et `webhook` (POST JSON signé HMAC-SHA256
   avec une clé propre). La notification ne contient **que des comptes** (nombre de rapports, d'éléments nouveaux, de
-  sources en panne, de sources qui passent outre `robots.txt` pour la première fois), jamais de contenu. (ADR-0017)
+  sources en panne, de sources qui passent outre `robots.txt` pour la première fois), jamais de contenu. Le corps du
+  `webhook` désigne le jumelage par son `key_id` (membre `pairing`), jamais par son sujet ntfy (R06, D11). (ADR-0017)
 
 ### 5.7 Jumelage
 
