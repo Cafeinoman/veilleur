@@ -290,7 +290,6 @@ def test_a_unit_of_the_module_is_hardened(report: dict[str, Any], unit: str) -> 
     assert found["RestrictAddressFamilies"]
 
 
-@pytest.mark.xfail(strict=True, reason="outside the specification: the unit drawing ntfy's tokens runs as plain root")
 def test_the_unit_that_draws_the_tokens_is_hardened(report: dict[str, Any]) -> None:
     assert {"ProtectSystem", "NoNewPrivileges", "PrivateNetwork"} <= set(report["secretsUnit"])
 

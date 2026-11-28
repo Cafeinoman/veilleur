@@ -620,14 +620,32 @@ in
         description = "Accounts and tokens of the Veilleur ntfy server";
         before = [ "ntfy-sh.service" ];
         requiredBy = [ "ntfy-sh.service" ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-          StateDirectory = "veilleur-ntfy";
-          StateDirectoryMode = "0710";
-          UMask = "0077";
-          ExecStart = ntfySecrets;
-        };
+        # ENF-04 (R07): the hardening of the other units, except what giving the files to root:veilleur needs.
+        # It runs as root (to own the tokens) with CAP_CHOWN only; it needs neither the network nor user namespaces,
+        # and PrivateUsers would hide the group `veilleur` from `chown`.
+        serviceConfig =
+          removeAttrs hardening [
+            "User"
+            "Group"
+            "StateDirectory"
+            "StateDirectoryMode"
+            "WorkingDirectory"
+            "PrivateUsers"
+            "CapabilityBoundingSet"
+            "RestrictAddressFamilies"
+          ]
+          // {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            StateDirectory = "veilleur-ntfy";
+            StateDirectoryMode = "0710";
+            CapabilityBoundingSet = [ "CAP_CHOWN" ];
+            PrivateNetwork = true;
+            RestrictAddressFamilies = "none";
+            # `~@privileged` removes `@chown` too: give it back, the only privileged call this unit makes.
+            SystemCallFilter = hardening.SystemCallFilter ++ [ "@chown" ];
+            ExecStart = ntfySecrets;
+          };
       };
     })
   ]);

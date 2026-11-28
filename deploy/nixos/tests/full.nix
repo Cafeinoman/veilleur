@@ -82,6 +82,17 @@ pkgs.testers.runNixOSTest {
         server.succeed("test \"$(stat -c '%a %U' /var/lib/veilleur-ntfy/ntfy.env)\" = '600 root'")
         server.fail("grep -rq tk_ /etc/veilleur/")
 
+    with subtest("the unit that draws ntfy's tokens is hardened (R07)"):
+        shown = dict(
+            line.split("=", 1)
+            for line in server.succeed(
+                "systemctl show veilleur-ntfy-secrets -p PrivateNetwork -p NoNewPrivileges -p ProtectSystem"
+                " -p CapabilityBoundingSet"
+            ).split()
+        )
+        expected = {"PrivateNetwork": "yes", "NoNewPrivileges": "yes", "ProtectSystem": "strict"}
+        assert shown == expected | {"CapabilityBoundingSet": "cap_chown"}, shown
+
     with subtest("pairing"):
         output = server.succeed("veilleur-admin pairing new --label 'desk 3'")
         code = next(line for line in output.splitlines() if line.startswith("VEIL1:"))
