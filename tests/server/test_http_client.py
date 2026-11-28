@@ -267,6 +267,19 @@ def test_conditional_requests_use_the_cache() -> None:
     assert web.requests_to("/")[-1].headers["If-None-Match"] == '"abc"'
 
 
+def test_a_cached_copy_of_an_expected_type_is_served_on_304() -> None:
+    """ES-08 (R05): the cached copy's type is checked against `accept`; a matching one is served."""
+    web = FakeWeb()
+    web.page("feed.example.org", "/", "<rss/>", "application/rss+xml; charset=utf-8", etag='"abc"')
+    http = client(web)
+    http.get("https://feed.example.org/", accept=("application/rss+xml",))
+    web.pages[("feed.example.org", "/")] = RawResponse(304, {}, b"")
+    assert http.get("https://feed.example.org/", accept=("application/*",)).body == b"<rss/>"
+    with pytest.raises(CollectorError) as caught:
+        http.get("https://feed.example.org/", accept=("application/json",))
+    assert caught.value.code == "unexpected_content_type"
+
+
 def test_sqlite_cache(tmp_path: Path) -> None:
     now = datetime(2026, 11, 18, tzinfo=UTC)
     cache = SqliteCache(tmp_path / "cache" / "http.db", now)

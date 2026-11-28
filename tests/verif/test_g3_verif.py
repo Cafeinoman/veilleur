@@ -152,7 +152,6 @@ def test_client_logs_no_address_nor_query_on_failure(caplog: pytest.LogCaptureFi
     assert "s3cr3t" not in caplog.text and "down.example.org" not in caplog.text
 
 
-@pytest.mark.xfail(strict=True, reason="minor: a cached answer (304) is not checked against the expected types")
 def test_a_cached_answer_is_checked_against_the_expected_content_types() -> None:
     """ES-08: the content type is checked; a 304 serves a copy fetched earlier, maybe for another collector."""
     web = FakeWeb()
