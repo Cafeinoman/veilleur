@@ -268,7 +268,7 @@ Produit : un Veilleur qui lit `robots.txt` selon RFC 9309, respecte `Crawl-delay
 - **Références.** ADR-0022 (point 1), ADR-0026 ; SPEC EF-06, DV-04, §7.6, §12 ; `docs/REPRISE.md` E1 à E4.
 - **Risques.** Écarts d'interprétation de RFC 9309 : le test différentiel les montre.
 - **Effort.** M
-- **Statut.** à faire
+- **Statut.** fait (PR #26, réserves R57 à R62)
 
 ### J9-L2 — Avertissements de collecte (DV-05) et portée de collecte
 
