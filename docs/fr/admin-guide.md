@@ -118,6 +118,14 @@ Les secrets ne sont jamais écrits dans la configuration Nix. Donnez des **chemi
 
 Sans `webhook.keyFile`, la clé du webhook est générée dans le dossier d'état.
 
+`webhook.url` reçoit, après chaque tour qui a produit des rapports pour un jumelage, un corps JSON qui ne porte que des comptes :
+
+```json
+{"event": "round", "pairing": "<key_id>", "reports": 1, "new_items": 3, "failing_sources": 0, "sent_at": "2026-11-18T06:00:00Z"}
+```
+
+`pairing` est le `key_id` du jumelage, affiché par `veilleur-admin pairing list` ; le sujet ntfy du jumelage n'est jamais transmis au webhook. L'en-tête `X-Veilleur-Signature` contient `sha256=` suivi du HMAC-SHA256 hexadécimal du corps sous la clé du webhook : vérifiez-le, et refusez un `sent_at` trop ancien.
+
 ## 7. Administration courante
 
 `veilleur-admin` lance la commande `veilleur` sous l'utilisateur du service, en root sur l'hôte, dans les deux modes :

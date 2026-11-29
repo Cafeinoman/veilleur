@@ -98,9 +98,7 @@ def test_the_receiver_command_prints_the_release(language: str, capsys: pytest.C
     assert veilleur_receive.__version__ == version()
 
 
-@pytest.mark.parametrize(
-    "example", ["deploy/nixos/examples/host-module.nix", "deploy/nixos/examples/vps/flake.nix"]
-)
+@pytest.mark.parametrize("example", ["deploy/nixos/examples/host-module.nix", "deploy/nixos/examples/vps/flake.nix"])
 def test_the_deployment_examples_name_the_tag_of_the_release(example: str) -> None:
     assert f"v{version()}" in read(example)
 
@@ -309,6 +307,11 @@ def notes(language: str) -> str:
     return read(f"docs/{language}/release-notes.md")
 
 
+def first_release(language: str) -> str:
+    """The 0.1.0 section: later versions are listed above it (J8-L4 added the first one)."""
+    return notes(language).split("## 0.1.0\n", 1)[1]
+
+
 def entry_points(group: str) -> set[str]:
     return set(project(".")["entry-points"][group])
 
@@ -328,12 +331,12 @@ def test_the_two_notes_have_the_same_structure() -> None:
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_the_notes_name_exactly_the_provided_collectors(language: str) -> None:
-    assert set(tokens(bullets(notes(language))[0])) == entry_points("veilleur.collectors")
+    assert set(tokens(bullets(first_release(language))[0])) == entry_points("veilleur.collectors")
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_the_notes_name_exactly_the_provided_filters_and_renderings(language: str) -> None:
-    named = set(tokens(bullets(notes(language))[1])) - {"delta", "state", "history"}
+    named = set(tokens(bullets(first_release(language))[1])) - {"delta", "state", "history"}
     assert named == entry_points("veilleur.filters") | entry_points("veilleur.renderers")
 
 

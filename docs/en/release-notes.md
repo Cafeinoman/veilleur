@@ -1,5 +1,11 @@
 # Release notes
 
+## Next version
+
+### Changes
+
+- **Webhook**: the body names the pairing by its `key_id` in a `pairing` member and no longer carries its ntfy `topic`, which a third party could have used to read the pairing's notifications. A webhook receiver that read `topic` must read `pairing` instead.
+
 ## 0.1.0
 
 First public version. It is an **alpha**: the protocol and the data formats may still change.

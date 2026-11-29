@@ -67,7 +67,7 @@ def test_webhook_is_signed_and_carries_counts_only() -> None:
     assert url == "https://hooks.example.org/v"
     assert json.loads(body) == {
         "event": "round",
-        "topic": "a" * 32,
+        "pairing": TARGET.key_id,
         "reports": 3,
         "new_items": 4,
         "failing_sources": 0,
@@ -76,6 +76,7 @@ def test_webhook_is_signed_and_carries_counts_only() -> None:
     expected = "sha256=" + hmac.new(key, body, hashlib.sha256).hexdigest()
     assert headers["X-Veilleur-Signature"] == expected == sign(key, body)
     assert headers["Content-Type"] == "application/json"
+    assert "a" * 32 not in body.decode()  # R06: the ntfy topic never reaches the webhook
 
 
 def _config(tmp_path: Path, extra: str) -> config_module.Config:
@@ -181,3 +182,33 @@ def test_failing_notifier_does_not_stop_the_round(tmp_path: Path) -> None:
         assert summary.states == 1 and summary.notifications_failed == 1
     finally:
         app.close()
+
+
+def test_a_round_sends_a_webhook_naming_the_pairing_by_its_key_id(tmp_path: Path) -> None:
+    """R06 / D11: the webhook body sent by a round names the pairing by `key_id`, never by its ntfy topic."""
+    from veilleur.core.services.pairing import create_pairing
+
+    config = _config(tmp_path, "")
+    collector = FakeCollector()
+    poster = Recorder()
+    key = b"w" * 32
+    app = open_app(
+        config,
+        plugins=plugins(collector, FakeCollector(name="fetch")),
+        clock=FakeClock(),
+        http=OfflineHttpClient(),
+        notifiers=[WebhookNotifier("https://hooks.example.org/v", key, poster=poster)],
+    )
+    try:
+        pairing = create_pairing(app.core, "desk")
+        put_subscription(app.core, pairing.key_id, "0" * 32, 0, {"collector": "fake", "params": {"topic": "t"}})
+        collector.set("t", ("x", {"title": "secret title"}))
+        round.run_round(app.core)
+    finally:
+        app.close()
+    [(_url, body, headers)] = poster.posts
+    document = json.loads(body)
+    assert "topic" not in document
+    assert document["pairing"] == pairing.key_id
+    assert hmac.compare_digest(headers["X-Veilleur-Signature"], sign(key, body))
+    assert b"secret" not in body

@@ -237,7 +237,7 @@ Produit : Veilleur 0.1.x sans réserve de sécurité ouverte. À faire avant d'e
 - **Risques.** Changement du corps du webhook : un récepteur de webhook existant qui lisait `topic` doit s'adapter ;
   annoncé dans les notes de version.
 - **Effort.** M
-- **Statut.** à faire
+- **Statut.** fait (PR #25, réserves R53 à R56)
 
 ## J9 — Politique `robots.txt`, `Crawl-delay`, avertissements (première moitié de 0.2.0)
 
@@ -617,3 +617,7 @@ confort. Les tests cités sont dans `tests/verif/`. `/livrer` ajoute les réserv
 | R50 | P3 | J8-L3 | Hors spécification : `store.py:97` ouvre la base par `os.open(path, O_RDWR \| O_CREAT, 0o600)` à chaque ouverture ; un processus qui n'a que le droit de lecture échoue désormais, et une commande qui ne fait que lire crée une base absente [Probable, non testé] | aucun | à planifier (J13-L3) |
 | R51 | P4 | J8-L3 | Hors spécification : `store.py:100`, le `chmod` d'un `-wal` ou `-shm` appartenant à un autre utilisateur (créé par root via la CLI) lève `PermissionError` et le store ne s'ouvre plus ; cas rare, SQLite échouerait sans doute aussi [Supposé] | aucun | à planifier (J14) |
 | R52 | P4 | J8-L3 | Hors spécification : le `429` des requêtes non authentifiées (`wsgi.py:248`) n'a pas d'en-tête `Retry-After`, pas plus que le `429` par jumelage | aucun | à planifier (J14) |
+| R53 | P3 | J8-L4 | ENF-04 « aucune capacité » non tenu à la lettre : l'unité qui tire les jetons ntfy garde `CapabilityBoundingSet = [ "CAP_CHOWN" ]` (`deploy/nixos/module.nix:641`) ; piste [Probable, non essayé en VM] : avec `Group = "veilleur"`, les fichiers naissent dans le groupe `veilleur` et le `chown root:veilleur` ne demande plus de capacité ; non exploitable (oneshot sans réseau, `NoNewPrivileges`, `ProtectSystem=strict`) | `test_j8_l4_verif.py::test_the_secrets_unit_holds_no_capability` | à planifier (J13-L5) |
+| R54 | P4 | J8-L4 | Hors spécification : le lot reformate le `parametrize` de `test_g6_release.py:101` (passé sur une ligne) sans lien avec le lot | aucun | aucun lot : écart admis sous réserve de l'utilisateur |
+| R55 | P4 | J8-L4 | Hors spécification : la section Conséquences de `docs/adr/0017-notifications.md:29` dit toujours que le corps du webhook contient le sujet ntfy, périmé depuis D11 | aucun | à planifier (J14) |
+| R56 | P4 | J8-L4 | Hors spécification, antérieur au lot : la VM complète prouve que ntfy accepte le jeton de publication (curl), pas qu'une notification d'un tour l'atteint | aucun | à planifier (J13-L5) |

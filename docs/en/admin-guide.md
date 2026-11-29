@@ -118,6 +118,14 @@ Secrets are never written into the Nix configuration. Give **paths** to files ma
 
 Without `webhook.keyFile`, the webhook key is generated in the state directory.
 
+`webhook.url` receives, after each round that produced reports for a pairing, a JSON body that carries only counts:
+
+```json
+{"event": "round", "pairing": "<key_id>", "reports": 1, "new_items": 3, "failing_sources": 0, "sent_at": "2026-11-18T06:00:00Z"}
+```
+
+`pairing` is the pairing's `key_id`, shown by `veilleur-admin pairing list`; the pairing's ntfy topic is never sent to the webhook. The `X-Veilleur-Signature` header holds `sha256=` followed by the hexadecimal HMAC-SHA256 of the body under the webhook key: check it, and refuse a `sent_at` that is too old.
+
 ## 7. Daily administration
 
 `veilleur-admin` runs the `veilleur` command as the service's user, as root on the host, in both modes:

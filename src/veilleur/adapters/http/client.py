@@ -193,6 +193,9 @@ class NetworkHttpClient:
                     current = _parse(urljoin(current.text, location.strip()))
                     continue
                 if raw.status == 304 and cached is not None and current is first:
+                    # The copy may have been fetched for another collector, expecting other types (ES-08).
+                    if accept and not _accepted(_media_type(cached.headers), accept):
+                        raise CollectorError(errors.UNEXPECTED_CONTENT_TYPE)
                     return HttpResponse(200, cached.url, dict(cached.headers), cached.body)
                 if raw.status >= 400:
                     raise CollectorError(f"http_{raw.status}" if 400 <= raw.status <= 599 else errors.BAD_RESPONSE)
