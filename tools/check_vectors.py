@@ -273,9 +273,7 @@ def open_package(case: JSON) -> JSON:
         raise Refused("bad_manifest") from exc
     if not isinstance(manifest, dict):
         raise Refused("bad_manifest")
-    if not isinstance(manifest.get("protocol"), str) or not re.fullmatch(
-        r"1\.(0|[1-9][0-9]*)", manifest["protocol"]
-    ):
+    if not isinstance(manifest.get("protocol"), str) or not re.fullmatch(r"1\.(0|[1-9][0-9]*)", manifest["protocol"]):
         raise Refused("unsupported_version")
     if (
         manifest.get("uid") != case["uid"]

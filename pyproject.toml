@@ -44,6 +44,8 @@ dev = [
     "babel>=2.16",
     # Independent check of the protocol test vectors (libsodium); never a run-time dependency.
     "pynacl>=1.5",
+    # Oracle of the differential tests of the robots.txt parser (D8); never a run-time dependency.
+    "protego>=0.7",
     # The end-to-end tests run the reference receiver against the server.
     "veilleur-receive",
 ]

@@ -25,11 +25,18 @@ def _run(argv: list[str], lang_env: str = "en_US.UTF-8") -> subprocess.Completed
     return subprocess.run([sys.executable, "-m", "veilleur", *argv], capture_output=True, text=True, env=env)
 
 
-@pytest.mark.parametrize("argv", [
-    ["--lang", "fr", "--lang"], ["--lang", "fr", "--help=x"], ["--lang", "fr", "version", "--help=y"],
-    ["--lang", "fr", "--lang", "xx"], ["--la=fr", "unknown"], ["--lang", "fr", "version", "extra"],
-    ["--lang", "fr", "--bogus"],
-])
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--lang", "fr", "--lang"],
+        ["--lang", "fr", "--help=x"],
+        ["--lang", "fr", "version", "--help=y"],
+        ["--lang", "fr", "--lang", "xx"],
+        ["--la=fr", "unknown"],
+        ["--lang", "fr", "version", "extra"],
+        ["--lang", "fr", "--bogus"],
+    ],
+)
 def test_errors_fully_french_in_fresh_process(argv: list[str]) -> None:
     r = _run(argv)
     assert r.returncode == 2
@@ -45,11 +52,26 @@ def test_system_french_without_value_is_french() -> None:
 
 def test_language_scan_agrees_with_argparse() -> None:
     i18n.setup("en")
-    alphabet = ["--lang", "--la", "--l", "--lan", "fr", "en", "xx", "version", "--", "--lang=fr", "--la=en",
-                "--lang=", "x=y"]
+    alphabet = [
+        "--lang",
+        "--la",
+        "--l",
+        "--lan",
+        "fr",
+        "en",
+        "xx",
+        "version",
+        "--",
+        "--lang=fr",
+        "--la=en",
+        "--lang=",
+        "x=y",
+    ]
     rng = random.Random(0)
-    seqs = itertools.chain((list(p) for n in range(4) for p in itertools.product(alphabet, repeat=n)),
-                           ([rng.choice(alphabet) for _ in range(rng.randint(4, 7))] for _ in range(20000)))
+    seqs = itertools.chain(
+        (list(p) for n in range(4) for p in itertools.product(alphabet, repeat=n)),
+        ([rng.choice(alphabet) for _ in range(rng.randint(4, 7))] for _ in range(20000)),
+    )
     parsed, mismatches = 0, []
     for argv in seqs:
         try:

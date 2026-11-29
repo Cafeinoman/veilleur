@@ -52,6 +52,7 @@ BAD_RESPONSE = "bad_response"
 ROBOTS_DISALLOWED = "robots_disallowed"
 ROBOTS_UNAVAILABLE = "robots_unavailable"
 HOST_QUOTA_EXCEEDED = "host_quota_exceeded"
+CRAWL_DELAY_TOO_LONG = "crawl_delay_too_long"
 SELECTOR_NO_MATCH = "selector_no_match"
 BAD_SELECTOR = "bad_selector"
 
@@ -95,6 +96,7 @@ CODES = frozenset(
         ROBOTS_DISALLOWED,
         ROBOTS_UNAVAILABLE,
         HOST_QUOTA_EXCEEDED,
+        CRAWL_DELAY_TOO_LONG,
         SELECTOR_NO_MATCH,
         BAD_SELECTOR,
     }

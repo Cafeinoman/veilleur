@@ -48,8 +48,11 @@ response.body     # bytes, at most 5 MB
 ```
 
 The client checks every address against private and reserved networks after DNS resolution and at each
-redirection, obeys `robots.txt`, keeps a delay and a quota per host, caches conditional requests, and caps size and
-duration. `accept` lists the expected media types (`type/*` and `*+json` are allowed); another type is refused.
+redirection, obeys `robots.txt` (RFC 9309: the longest rule decides), keeps a delay and a quota per host, caches
+conditional requests, and caps size and duration. The delay is the longest of the host interval (1 s) and the
+`Crawl-delay` of `robots.txt`, at most 60 s (beyond, requests fail with `crawl_delay_too_long`); this wait does not
+count in the 30 s limit of a request. After a `429` or `503` answer with `Retry-After`, the host is left alone for
+that long: its requests fail with the same `http_<status>` code without leaving. `accept` lists the expected media types (`type/*` and `*+json` are allowed); another type is refused.
 In offline mode (`offline = true`, and in the tests), every request fails with `network_unavailable`.
 
 ## 4. Failures

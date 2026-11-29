@@ -268,7 +268,7 @@ Produit : un Veilleur qui lit `robots.txt` selon RFC 9309, respecte `Crawl-delay
 - **Références.** ADR-0022 (point 1), ADR-0026 ; SPEC EF-06, DV-04, §7.6, §12 ; `docs/REPRISE.md` E1 à E4.
 - **Risques.** Écarts d'interprétation de RFC 9309 : le test différentiel les montre.
 - **Effort.** M
-- **Statut.** à faire
+- **Statut.** fait (PR #26, réserves R57 à R62)
 
 ### J9-L2 — Avertissements de collecte (DV-05) et portée de collecte
 
@@ -621,3 +621,9 @@ confort. Les tests cités sont dans `tests/verif/`. `/livrer` ajoute les réserv
 | R54 | P4 | J8-L4 | Hors spécification : le lot reformate le `parametrize` de `test_g6_release.py:101` (passé sur une ligne) sans lien avec le lot | aucun | aucun lot : écart admis sous réserve de l'utilisateur |
 | R55 | P4 | J8-L4 | Hors spécification : la section Conséquences de `docs/adr/0017-notifications.md:29` dit toujours que le corps du webhook contient le sujet ntfy, périmé depuis D11 | aucun | à planifier (J14) |
 | R56 | P4 | J8-L4 | Hors spécification, antérieur au lot : la VM complète prouve que ntfy accepte le jeton de publication (curl), pas qu'une notification d'un tour l'atteint | aucun | à planifier (J13-L5) |
+| R57 | P3 | J9-L1 | Un `$` final n'est pas compté dans la longueur d'une règle (`robots.py`, `_Matcher.__init__` : le `$` est retiré avant `len(pattern)`), contrairement à Protego ; écart non documenté dans la liste des différences de la docstring ; ex. `Disallow: /a$` puis `Allow: /a` permet `/a` que Protego refuse, `Allow: /b$` contre `Disallow: /*b` refuse `/b` que Protego permet ; RFC 9309 ne tranche pas (« most octets ») | `test_j9_l1_verif.py::test_a_final_dollar_counts_in_the_length_of_a_rule_as_with_protego` | à planifier (J13) |
+| R58 | P2 | J9-L1 | Hors spécification : le plan dit `Retry-After` « plafonné à la fin du processus », l'ADR-0026 « fin du tour » ; dans `serve`, le client HTTP vit autant que le service (`apps/server/context.py:114`), un `Retry-After` énorme bloque l'hôte jusqu'au redémarrage | aucun | arbitrage de l'utilisateur, puis aligner l'ADR-0026 et le plan |
+| R59 | P3 | J9-L1 | Hors spécification, antérieur au lot : un `robots.txt` en `429` vaut « absent » 24 h (4xx, RFC 9309 §2.3.1.3) : tout est permis et le `Crawl-delay` est perdu ; piste : le traiter comme « illisible » (1 h) | aucun | à planifier (J13) |
+| R60 | P4 | J9-L1 | Hors spécification : `Crawl-delay` lu par `float()` (`1_5` → 15, `1e1` → 10, `+15` → 15, comme Protego) ; l'ADR ne définit pas « invalide » | aucun | à planifier (J14) |
+| R61 | P4 | J9-L1 | Hors spécification : `Crawl-delay` connu par origine mais espacement par hôte ; une requête `http` juste après une `https` vers le même hôte n'attend que l'intervalle si l'origine `http` n'a pas de directive | aucun | à planifier (J13) |
+| R62 | P4 | J9-L1 | Hors spécification : le lot reformate (`ruff format`) neuf fichiers sans lien avec lui, dont deux tests de vérificateurs précédents (`tests/verif/test_cli_french_errors.py`, `test_design_follows_spec.py`) ; aucune assertion modifiée | aucun | aucun lot : écart admis sous réserve de l'utilisateur |

@@ -73,6 +73,7 @@ SOURCE_ERRORS: dict[str, str] = {
     "robots_disallowed": N_("the site's robots.txt forbids this address"),
     "robots_unavailable": N_("the site's robots.txt could not be read"),
     "host_quota_exceeded": N_("too many requests to this host in one round"),
+    "crawl_delay_too_long": N_("the site's robots.txt asks for more than 60 seconds between requests"),
     "selector_no_match": N_("the CSS selector matches nothing on the page"),
     "bad_selector": N_("the CSS selector is not supported"),
 }
