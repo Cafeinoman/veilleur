@@ -237,7 +237,7 @@ Produit : Veilleur 0.1.x sans réserve de sécurité ouverte. À faire avant d'e
 - **Risques.** Changement du corps du webhook : un récepteur de webhook existant qui lisait `topic` doit s'adapter ;
   annoncé dans les notes de version.
 - **Effort.** M
-- **Statut.** à faire
+- **Statut.** fait (PR #25, réserves R53 à R56)
 
 ## J9 — Politique `robots.txt`, `Crawl-delay`, avertissements (première moitié de 0.2.0)
 
