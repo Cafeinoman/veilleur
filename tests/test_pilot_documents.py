@@ -221,7 +221,7 @@ def test_a_lot_without_a_rubric_is_noticed() -> None:
 
 def test_a_lot_with_another_status_is_noticed() -> None:
     lot = section(PLAN, "### J8-L4 ", None)
-    altered = PLAN.replace(lot, lot.replace("- **Statut.** à faire", "- **Statut.** en cours"))
+    altered = PLAN.replace(lot, re.sub(r"^- \*\*Statut\.\*\* .*$", "- **Statut.** en cours", lot, flags=re.MULTILINE))
     assert lot_problems(altered) == ["J8-L4: status is neither « à faire » nor « fait »"]
 
 
