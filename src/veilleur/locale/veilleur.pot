@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Veilleur VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-18 12:08+0100\n"
+"POT-Creation-Date: 2026-11-29 09:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -649,6 +649,9 @@ msgid "the host name could not be resolved"
 msgstr ""
 
 msgid "the network is unavailable"
+msgstr ""
+
+msgid "the site's robots.txt asks for more than 60 seconds between requests"
 msgstr ""
 
 msgid "the site's robots.txt could not be read"

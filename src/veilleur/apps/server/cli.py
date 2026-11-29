@@ -322,9 +322,7 @@ def _cmd_export(app: App, args: argparse.Namespace) -> None:
                 print(_("Packages signed by the previous server key: a state was written as well."))
             else:
                 print(
-                    _("Packages up to {seq} are purged: a state was written instead.").format(
-                        seq=bounds.purged_through
-                    )
+                    _("Packages up to {seq} are purged: a state was written instead.").format(seq=bounds.purged_through)
                 )
     for info in packages:
         data = app.store.get_package(s.key_id, s.uid, info.seq)

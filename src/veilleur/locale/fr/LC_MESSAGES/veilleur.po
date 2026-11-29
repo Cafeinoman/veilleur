@@ -673,6 +673,9 @@ msgstr "le nom d'hôte n'a pas pu être résolu"
 msgid "the network is unavailable"
 msgstr "le réseau est indisponible"
 
+msgid "the site's robots.txt asks for more than 60 seconds between requests"
+msgstr "le robots.txt du site demande plus de 60 secondes entre deux requêtes"
+
 msgid "the site's robots.txt could not be read"
 msgstr "le robots.txt du site n'a pas pu être lu"
 

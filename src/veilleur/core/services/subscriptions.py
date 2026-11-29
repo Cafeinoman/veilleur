@@ -74,9 +74,7 @@ def parse_spec(document: Mapping[str, Any], plugins: Plugins) -> SubscriptionSpe
         plugin = plugins.filters.get(raw["name"])
         if plugin is None:
             raise VeilleurError(errors.UNKNOWN_FILTER, name=raw["name"][:64])
-        filters.append(
-            FilterSpec(raw["name"], _params(plugin, raw.get("params", {}), f"filters/{index}/params"))
-        )
+        filters.append(FilterSpec(raw["name"], _params(plugin, raw.get("params", {}), f"filters/{index}/params")))
     frequency_name = _member(document, "frequency", str, Frequency.DAILY.value)
     if frequency_name not in {f.value for f in Frequency}:
         raise VeilleurError(errors.INVALID_SUBSCRIPTION, member="frequency")

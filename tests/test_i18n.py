@@ -17,9 +17,7 @@ import veilleur_receive
 from veilleur import i18n
 
 CATALOGUES = [
-    (Path(i18n.__file__).parent, "veilleur", lang)
-    for lang in i18n.LANGUAGES
-    if lang != i18n.SOURCE_LANGUAGE
+    (Path(i18n.__file__).parent, "veilleur", lang) for lang in i18n.LANGUAGES if lang != i18n.SOURCE_LANGUAGE
 ] + [
     (Path(veilleur_receive.__file__).parent, "veilleur_receive", lang)
     for lang in i18n.LANGUAGES

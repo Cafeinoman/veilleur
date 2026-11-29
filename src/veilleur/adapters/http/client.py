@@ -3,8 +3,10 @@
 
 Every request goes through the same steps:
 1. the address is checked: `http` or `https`, a host, no credentials;
-2. per host, `robots.txt` is read (once per process) and obeyed, a quota is counted and a delay kept between
-   requests;
+2. per origin, `robots.txt` is read once a day and obeyed (RFC 9309, `robots`); one that cannot be read is
+   remembered for an hour, not asked again at each request; per host, a quota is counted, a host that answered `429`
+   or `503` with `Retry-After` is left alone for that long, and a delay is kept between requests: the longest of the
+   host interval and the `Crawl-delay` of `robots.txt`, at most 60 s; that wait does not count in the time limit;
 3. the host name is resolved, and **every** resolved address must pass the SSRF guard (`guard.is_allowed`); the
    connection is then made to one of those checked addresses, never to a name resolved again (DNS rebinding);
 4. the response is capped in size and time; a redirection starts again at step 1 for its target, up to a limit;
@@ -23,22 +25,28 @@ import zlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Protocol
 from urllib.parse import quote, urljoin, urlsplit
-from urllib.robotparser import RobotFileParser
 
 from veilleur import __version__
 from veilleur.core.domain import errors
 from veilleur.core.domain.errors import CollectorError
 from veilleur.core.ports.http import HttpResponse
 
-from . import guard
+from . import guard, robots
 from .cache import CachedResponse, HttpCache, MemoryCache
 
 log = logging.getLogger(__name__)
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
 ROBOTS_AGENT = "Veilleur"
 ROBOTS_TTL = 86400.0
+ROBOTS_RETRY = 3600.0
+"""How long a `robots.txt` that cannot be read is remembered before it is asked again (ADR-0022, point 6)."""
+CRAWL_DELAY_MAX = 60.0
+"""Longest `Crawl-delay` obeyed; beyond, requests fail with `crawl_delay_too_long` (ADR-0026)."""
+RETRY_AFTER_STATUSES = frozenset({429, 503})
+_NOT_SENT = frozenset({errors.HOST_QUOTA_EXCEEDED, errors.CRAWL_DELAY_TOO_LONG})
 
 
 @dataclass(frozen=True)
@@ -123,6 +131,51 @@ def _parse(url: str) -> _Url:
     return _Url(parts.scheme, host, port, target, url)
 
 
+@dataclass(frozen=True)
+class _RobotsEntry:
+    read_at: float
+    rules: robots.Robots | None
+    """`None` when the file is missing (everything allowed) or could not be read."""
+    failure: str | None = None
+    """The code of the failure to read it, raised again until `ROBOTS_RETRY` has passed."""
+
+
+class _Deadline:
+    """The time limit of one request; a wait imposed on it (host delay, `Crawl-delay`) moves it back (ADR-0026)."""
+
+    def __init__(self, timeout: float, monotonic: Callable[[], float], sleep: Callable[[float], None]) -> None:
+        self._monotonic = monotonic
+        self._sleep = sleep
+        self._end = monotonic() + timeout
+
+    def remaining(self) -> float:
+        remaining = self._end - self._monotonic()
+        if remaining <= 0:
+            raise CollectorError(errors.TIMEOUT)
+        return remaining
+
+    def wait(self, seconds: float) -> None:
+        before = self._monotonic()
+        self._sleep(seconds)
+        self._end += self._monotonic() - before
+
+
+def _retry_after(value: str, now: datetime) -> float | None:
+    """Seconds asked by a `Retry-After` header (seconds or HTTP date), or `None` if it asks for none or is invalid."""
+    value = value.strip()
+    if value.isascii() and value.isdigit():
+        seconds = float(int(value[:12]))
+    else:
+        try:
+            when = parsedate_to_datetime(value)
+        except (TypeError, ValueError, IndexError):
+            return None
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=UTC)
+        seconds = (when - now).total_seconds()
+    return seconds if seconds > 0 else None
+
+
 def _media_type(headers: Mapping[str, str]) -> str:
     return headers.get("content-type", "").split(";", 1)[0].strip().lower()
 
@@ -167,13 +220,16 @@ class NetworkHttpClient:
         self._lock = threading.RLock()
         self._last_request: dict[str, float] = {}
         self._requests: dict[str, int] = {}
-        self._robots: dict[tuple[str, str, int], tuple[float, RobotFileParser | None]] = {}
+        self._robots: dict[tuple[str, str, int], _RobotsEntry] = {}
+        self._blocked: dict[str, tuple[float, int]] = {}
+        """Per host, until when (monotonic) it is left alone after a `Retry-After`, and the status that asked. Kept in
+        memory only, so never beyond the process: a round (ADR-0026)."""
 
     # --- Port -------------------------------------------------------------------------------------------------
 
     def get(self, url: str, *, accept: Sequence[str] = ()) -> HttpResponse:
         with self._lock:
-            start = self._monotonic()
+            start = _Deadline(self.limits.timeout, self._monotonic, self._sleep)
             first = _parse(url)
             cached = self.cache.get(first.text)
             current = first
@@ -216,26 +272,47 @@ class NetworkHttpClient:
 
     # --- Steps ------------------------------------------------------------------------------------------------
 
-    def _remaining(self, start: float) -> float:
-        remaining = self.limits.timeout - (self._monotonic() - start)
-        if remaining <= 0:
-            raise CollectorError(errors.TIMEOUT)
-        return remaining
+    def _interval(self, url: _Url) -> float:
+        """Delay kept before a request to `url`: the host interval, or the origin's `Crawl-delay` when longer (DV-04).
 
-    def _pace(self, host: str, start: float) -> None:
-        """Count the request against the host's quota and keep the delay since its previous request."""
+        `robots.txt` itself is paced with a `Crawl-delay` already known, but never refused for it."""
+        known = self._robots.get(url.origin)
+        delay = known.rules.crawl_delay if known is not None and known.rules is not None else None
+        if delay is None:
+            return self.limits.host_interval
+        if delay > CRAWL_DELAY_MAX:
+            if url.target.split("?", 1)[0] != "/robots.txt":
+                raise CollectorError(errors.CRAWL_DELAY_TOO_LONG)
+            delay = CRAWL_DELAY_MAX
+        return max(self.limits.host_interval, delay)
+
+    def _pace(self, url: _Url, start: _Deadline) -> None:
+        """Refuse a host left alone after `Retry-After`, count the request against the host's quota and keep the delay
+        since its previous request."""
+        host = url.host
+        blocked = self._blocked.get(host)
+        if blocked is not None:
+            if self._monotonic() < blocked[0]:
+                raise CollectorError(f"http_{blocked[1]}")
+            del self._blocked[host]
+        interval = self._interval(url)
         count = self._requests.get(host, 0)
         if count >= self.limits.host_quota:
             raise CollectorError(errors.HOST_QUOTA_EXCEEDED)
         self._requests[host] = count + 1
         last = self._last_request.get(host)
         if last is not None:
-            wait = self.limits.host_interval - (self._monotonic() - last)
+            wait = interval - (self._monotonic() - last)
             if wait > 0:
-                if wait >= self._remaining(start):
-                    raise CollectorError(errors.TIMEOUT)
-                self._sleep(wait)
+                start.wait(wait)
         self._last_request[host] = self._monotonic()
+
+    def _note_retry_after(self, host: str, raw: RawResponse) -> None:
+        if raw.status not in RETRY_AFTER_STATUSES:
+            return
+        seconds = _retry_after(raw.headers.get("retry-after", ""), self._now())
+        if seconds is not None:
+            self._blocked[host] = (self._monotonic() + seconds, raw.status)
 
     def _addresses(self, url: _Url) -> list[str]:
         try:
@@ -250,8 +327,8 @@ class NetworkHttpClient:
             raise CollectorError(errors.ADDRESS_REFUSED)
         return [str(address) for address in allowed]
 
-    def _send(self, url: _Url, headers: Mapping[str, str], start: float) -> RawResponse:
-        self._pace(url.host, start)
+    def _send(self, url: _Url, headers: Mapping[str, str], start: _Deadline) -> RawResponse:
+        self._pace(url, start)
         addresses = self._addresses(url)
         sent = {
             **headers,
@@ -269,7 +346,7 @@ class NetworkHttpClient:
                     port=url.port,
                     target=url.target,
                     headers=sent,
-                    timeout=self._remaining(start),
+                    timeout=start.remaining(),
                     max_bytes=self.limits.max_bytes,
                 )
             except TimeoutError as exc:
@@ -278,7 +355,8 @@ class NetworkHttpClient:
                 log.info("request failed: %s", type(exc).__name__)
                 last_error = CollectorError(errors.NETWORK_ERROR)
                 continue
-            self._remaining(start)
+            self._note_retry_after(url.host, raw)
+            start.remaining()
             return self._decoded(raw)
         assert last_error is not None
         raise last_error
@@ -303,26 +381,40 @@ class NetworkHttpClient:
 
     # --- robots.txt -------------------------------------------------------------------------------------------
 
-    def _check_robots(self, url: _Url, start: float) -> None:
+    def _check_robots(self, url: _Url, start: _Deadline) -> None:
         if url.target.split("?", 1)[0] == "/robots.txt":
             return
         rules = self._robots_for(url, start)
-        if rules is not None and not rules.can_fetch(ROBOTS_AGENT, url.text):
+        if rules is not None and not rules.check(url.target).allowed:
             raise CollectorError(errors.ROBOTS_DISALLOWED)
 
-    def _robots_for(self, url: _Url, start: float) -> RobotFileParser | None:
+    def _robots_for(self, url: _Url, start: _Deadline) -> robots.Robots | None:
         """Rules of the origin, read once a day: a missing `robots.txt` (4xx) allows everything; one that cannot be
-        read (5xx, network failure) refuses the request, as the robots exclusion protocol asks (RFC 9309)."""
+        read (5xx, network failure) refuses the request, as the robots exclusion protocol asks (RFC 9309), and is
+        asked again only after `ROBOTS_RETRY`."""
         known = self._robots.get(url.origin)
-        if known is not None and self._monotonic() - known[0] < ROBOTS_TTL:
-            return known[1]
+        if known is not None:
+            age = self._monotonic() - known.read_at
+            if known.failure is not None and age < ROBOTS_RETRY:
+                raise CollectorError(known.failure)
+            if known.failure is None and age < ROBOTS_TTL:
+                return known.rules
+        try:
+            rules = self._read_robots(url, start)
+        except CollectorError as exc:
+            # A request that never left (quota, host left alone after `Retry-After`) says nothing of the file.
+            if exc.code not in _NOT_SENT and not exc.code.startswith("http_"):
+                self._robots[url.origin] = _RobotsEntry(self._monotonic(), None, exc.code)
+            raise
+        self._robots[url.origin] = _RobotsEntry(self._monotonic(), rules)
+        return rules
+
+    def _read_robots(self, url: _Url, start: _Deadline) -> robots.Robots | None:
         default_port = 443 if url.scheme == "https" else 80
         netloc = url.host if url.port == default_port else f"{url.host}:{url.port}"
         if ":" in url.host:
             netloc = f"[{url.host}]" if url.port == default_port else f"[{url.host}]:{url.port}"
-        robots_url = _parse(f"{url.scheme}://{netloc}/robots.txt")
-        rules: RobotFileParser | None = None
-        current = robots_url
+        current = _parse(f"{url.scheme}://{netloc}/robots.txt")
         for _ in range(self.limits.max_redirects + 1):
             try:
                 raw = self._send(current, {"Accept": "text/plain, */*"}, start)
@@ -334,13 +426,8 @@ class NetworkHttpClient:
                 current = _parse(urljoin(current.text, raw.headers["location"].strip()))
                 continue
             if 400 <= raw.status < 500:
-                break
+                return None
             if raw.status != 200:
                 raise CollectorError(errors.ROBOTS_UNAVAILABLE)
-            rules = RobotFileParser()
-            rules.parse(raw.body[:500_000].decode("utf-8", "replace").splitlines())
-            break
-        else:
-            raise CollectorError(errors.ROBOTS_UNAVAILABLE)
-        self._robots[url.origin] = (self._monotonic(), rules)
-        return rules
+            return robots.parse(raw.body, ROBOTS_AGENT)
+        raise CollectorError(errors.ROBOTS_UNAVAILABLE)

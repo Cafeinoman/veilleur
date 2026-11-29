@@ -164,9 +164,11 @@ def _failure_text(failure: Failure) -> str:
 
 def _report(outcome: Outcome, folder: Path) -> int:
     count = len(outcome.written)
-    print(ngettext("{count} report filed in {folder}", "{count} reports filed in {folder}", count).format(
-        count=count, folder=folder
-    ))
+    print(
+        ngettext("{count} report filed in {folder}", "{count} reports filed in {folder}", count).format(
+            count=count, folder=folder
+        )
+    )
     if outcome.key_adopted:
         print(_("The server's key changed: the new key is now trusted, the old one no longer is."))
     for uid in outcome.pending:

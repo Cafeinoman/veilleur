@@ -49,8 +49,12 @@ response.body     # octets, 5 Mo au plus
 ```
 
 Le client contrôle chaque adresse contre les réseaux privés et réservés après résolution DNS et à chaque
-redirection, respecte `robots.txt`, tient un délai et un quota par hôte, met en cache les requêtes
-conditionnelles, et plafonne taille et durée. `accept` liste les types de contenu attendus (`type/*` et `*+json`
+redirection, respecte `robots.txt` (RFC 9309 : la règle la plus longue décide), tient un délai et un quota par hôte,
+met en cache les requêtes conditionnelles, et plafonne taille et durée. Le délai est le plus long de l'intervalle de
+l'hôte (1 s) et du `Crawl-delay` de `robots.txt`, 60 s au plus (au-delà, les requêtes échouent avec
+`crawl_delay_too_long`) ; cette attente ne compte pas dans la limite de 30 s d'une requête. Après une réponse `429`
+ou `503` avec `Retry-After`, l'hôte est laissé en paix pendant la durée indiquée : ses requêtes échouent avec le même
+code `http_<statut>` sans partir. `accept` liste les types de contenu attendus (`type/*` et `*+json`
 sont permis) ; un autre type est refusé. En mode hors ligne (`offline = true`, et dans les tests), toute requête
 échoue avec `network_unavailable`.
 

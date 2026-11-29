@@ -21,7 +21,7 @@ def _shape(text: str) -> tuple[list[str], int, int]:
 
 def _section(start: str, end: str) -> str:
     i = SPEC.index(start)
-    return SPEC[i:SPEC.index(end, i)]
+    return SPEC[i : SPEC.index(end, i)]
 
 
 def test_same_structure_in_both_languages() -> None:
@@ -32,8 +32,7 @@ def test_enf03_enf03b_and_section9_tokens_in_both_languages() -> None:
     spec = _section("**ENF-03 ", "- **ENF-04") + _section("## 9.", "## 10.")
     tokens = {t for t in re.findall(r"`([^`\n]+)`", spec) if not t.startswith("#")}
     missing_fr = sorted(t for t in tokens if t not in FR)
-    missing_en = sorted(t for t in tokens
-                        if t.replace("<étiquette>", "<tag>").replace("<sujet>", "<topic>") not in EN)
+    missing_en = sorted(t for t in tokens if t.replace("<étiquette>", "<tag>").replace("<sujet>", "<topic>") not in EN)
     assert not missing_fr and not missing_en, (missing_en, missing_fr)
 
 

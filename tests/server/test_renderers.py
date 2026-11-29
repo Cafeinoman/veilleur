@@ -134,7 +134,7 @@ def test_the_page_holds_no_script_and_loads_nothing() -> None:
     assert not any(attr.startswith("on") for _, attrs in found for attr in attrs)
 
 
-HOSTILE = '<script>alert(1)</script><img src=x onerror=alert(2)>"\'&amp;'
+HOSTILE = "<script>alert(1)</script><img src=x onerror=alert(2)>\"'&amp;"
 
 
 def test_html_escapes_every_value() -> None:
