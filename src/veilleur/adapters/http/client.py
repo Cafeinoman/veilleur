@@ -22,7 +22,8 @@ import socket
 import threading
 import time
 import zlib
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -33,6 +34,7 @@ from veilleur import __version__
 from veilleur.core.domain import errors
 from veilleur.core.domain.errors import CollectorError
 from veilleur.core.ports.http import HttpResponse
+from veilleur.core.ports.server_http import CollectionScope
 
 from . import guard, robots
 from .cache import CachedResponse, HttpCache, MemoryCache
@@ -224,8 +226,29 @@ class NetworkHttpClient:
         self._blocked: dict[str, tuple[float, int]] = {}
         """Per host, until when (monotonic) it is left alone after a `Retry-After`, and the status that asked. Kept in
         memory only, so never beyond the process: a round (ADR-0026)."""
+        self._scope = threading.local()
+        """The collection the current thread's requests belong to, and its warnings so far (ADR-0027)."""
 
-    # --- Port -------------------------------------------------------------------------------------------------
+    # --- Ports ------------------------------------------------------------------------------------------------
+
+    @contextmanager
+    def collection(self, collection_id: str) -> Iterator[CollectionScope]:
+        """Scope of one collection (`ServerHttp`): on exit, even after an exception, the warnings the client gave
+        while it was open are handed to the core, in the scope it yielded."""
+        handed = CollectionScope(collection_id)
+        outer = getattr(self._scope, "current", None)
+        self._scope.current = CollectionScope(collection_id)
+        try:
+            yield handed
+        finally:
+            handed.warnings.extend(self._scope.current.warnings)
+            self._scope.current = outer
+
+    def _warn(self, code: str) -> None:
+        """Note a warning for the open collection, once; outside a collection, it has nowhere to go."""
+        scope: CollectionScope | None = getattr(self._scope, "current", None)
+        if scope is not None and code not in scope.warnings:
+            scope.warnings.append(code)
 
     def get(self, url: str, *, accept: Sequence[str] = ()) -> HttpResponse:
         with self._lock:

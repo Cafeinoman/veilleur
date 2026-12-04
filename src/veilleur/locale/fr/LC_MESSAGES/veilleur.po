@@ -657,6 +657,9 @@ msgstr "la réponse est trop volumineuse"
 msgid "the collector failed"
 msgstr "le collecteur a échoué"
 
+msgid "the collector gave an invalid warning"
+msgstr "le collecteur a donné un avertissement invalide"
+
 msgid "the collector is not installed"
 msgstr "le collecteur n'est pas installé"
 
@@ -718,6 +721,9 @@ msgstr "utilisation : "
 
 msgid "version"
 msgstr "version"
+
+msgid "warnings"
+msgstr "avertissements"
 
 msgid "write the packages of a subscription into a folder"
 msgstr "écrit les paquets d'un abonnement dans un dossier"

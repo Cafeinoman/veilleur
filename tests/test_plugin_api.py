@@ -51,7 +51,8 @@ PUBLIC_NAMES = {
 # Data objects: (field, default) in declaration order.
 DATA_OBJECTS: dict[str, list[tuple[str, Any]]] = {
     "veilleur.core.domain.model:CollectedItem": [("fields", NO_DEFAULT), ("key", None), ("url", None)],
-    "veilleur.core.domain.model:Collected": [("items", NO_DEFAULT), ("complete", True)],
+    # `warnings` added in 0.2.0 (DV-05, ADR-0027): a final field with a default, as ADR-0028 allows.
+    "veilleur.core.domain.model:Collected": [("items", NO_DEFAULT), ("complete", True), ("warnings", ())],
     "veilleur.core.domain.model:ItemChange": [
         ("key", NO_DEFAULT),
         ("change", NO_DEFAULT),
@@ -67,6 +68,7 @@ DATA_OBJECTS: dict[str, list[tuple[str, Any]]] = {
         ("last_success", NO_DEFAULT),
         ("error", NO_DEFAULT),
         ("failing_since", None),
+        ("warnings", ()),  # added in 0.2.0 (DV-05, ADR-0027)
     ],
     "veilleur.core.ports.http:HttpResponse": [
         ("status", NO_DEFAULT),
