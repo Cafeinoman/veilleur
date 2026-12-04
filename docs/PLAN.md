@@ -290,7 +290,7 @@ Produit : un Veilleur qui lit `robots.txt` selon RFC 9309, respecte `Crawl-delay
 - **Références.** ADR-0027 ; SPEC DV-05, EF-05, §7.2.
 - **Risques.** Changement du port vu par le cœur : le port `HttpClient` des greffons ne doit pas changer.
 - **Effort.** M
-- **Statut.** à faire
+- **Statut.** fait (réserves R63 et R64)
 
 ### J9-L3 — Politique `warn`/`enforce` et alerte au premier passage outre
 
@@ -627,3 +627,5 @@ confort. Les tests cités sont dans `tests/verif/`. `/livrer` ajoute les réserv
 | R60 | P4 | J9-L1 | Hors spécification : `Crawl-delay` lu par `float()` (`1_5` → 15, `1e1` → 10, `+15` → 15, comme Protego) ; l'ADR ne définit pas « invalide » | aucun | à planifier (J14) |
 | R61 | P4 | J9-L1 | Hors spécification : `Crawl-delay` connu par origine mais espacement par hôte ; une requête `http` juste après une `https` vers le même hôte n'attend que l'intervalle si l'origine `http` n'a pas de directive | aucun | à planifier (J13) |
 | R62 | P4 | J9-L1 | Hors spécification : le lot reformate (`ruff format`) neuf fichiers sans lien avec lui, dont deux tests de vérificateurs précédents (`tests/verif/test_cli_french_errors.py`, `test_design_follows_spec.py`) ; aucune assertion modifiée | aucun | aucun lot : écart admis sous réserve de l'utilisateur |
+| R63 | P3 | J9-L2 | Hors spécification : un collecteur reçoit le `NetworkHttpClient` lui-même (`collection()`, `_warn()`) ; une portée imbriquée qu'il ouvre remplace celle du fil (`adapters/http/client.py`, l. 234-245) et ses avertissements n'atteignent jamais le cœur ; sans effet tant que `_warn` n'est pas appelé, mais en J9-L3 un greffon pourrait masquer `robots_ignored` ; pistes : passer aux greffons une vue qui n'expose que `get`, ou remonter les avertissements d'une portée imbriquée vers l'englobante | `test_j9_l2_verif.py::test_a_collector_cannot_hide_the_clients_warnings_in_a_nested_scope` | à planifier (J9-L3) |
+| R64 | P4 | J9-L2 | Hors spécification : SPEC EF-05 dit que l'état de la collecte, avertissements compris, « figure dans les rapports », alors que D10 (a) et l'ADR-0027 les excluent du manifeste en 0.2.0 ; le code suit D10 ; préciser EF-05 par un renvoi à D10 | aucun | à planifier (J9-L3) |
