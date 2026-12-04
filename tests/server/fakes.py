@@ -40,6 +40,7 @@ class FakeCollector:
     items: dict[str, list[CollectedItem]] = field(default_factory=dict)
     fail: str | None = None
     complete: bool = True
+    warnings: tuple[Any, ...] = ()
     calls: list[tuple[dict[str, Any], datetime | None]] = field(default_factory=list)
     schema: dict[str, Any] = field(
         default_factory=lambda: {
@@ -58,7 +59,7 @@ class FakeCollector:
             raise RuntimeError("internal detail that must not leak")
         if self.fail:
             raise CollectorError(self.fail)
-        return Collected(tuple(self.items.get(params["topic"], [])), complete=self.complete)
+        return Collected(tuple(self.items.get(params["topic"], [])), complete=self.complete, warnings=self.warnings)
 
     def set(self, topic: str, *items: tuple[str, dict[str, Any]]) -> None:
         self.items[topic] = [CollectedItem(fields, key=key, url=f"https://example.org/{key}") for key, fields in items]

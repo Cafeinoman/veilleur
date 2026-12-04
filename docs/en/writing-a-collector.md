@@ -13,7 +13,7 @@ A collector is an object (or a class, instantiated without arguments) with:
 | `name` | the plugin's name, equal to its entry point name: `[a-z][a-z0-9_]{0,63}` |
 | `schema` | JSON schema of the parameters, in the subset Veilleur validates (`type`, `properties`, `required`, `additionalProperties`, `enum`, `const`, lengths, `pattern`, bounds, `items`, `minItems`, `maxItems`, `uniqueItems`, and the annotations `title`, `description`, `default`, `examples`, `format`); any other keyword makes the plugin refused at load time |
 | `follows_client_urls` | `True` when the parameters name an address to fetch: receiving tools may then use the collector only if the administrator allows it for their pairing |
-| `collect(params, since, http)` | the items, as `Collected(items, complete=...)` or any iterable of `CollectedItem` |
+| `collect(params, since, http)` | the items, as `Collected(items, complete=..., warnings=...)` or any iterable of `CollectedItem` |
 | `check_params(params)` (optional) | a check the schema cannot express; returns `None`, or the JSON pointer of the faulty parameter (`"/selector"`). It runs when a subscription is received, so that a mistake is refused at once (`400 invalid_params`) |
 
 `collect` receives the parameters already validated, the date of the last successful collection (`None` the
@@ -34,6 +34,12 @@ first time) and the server's HTTP client.
 `Collected(items, complete=True)`: set `complete=False` when you know you did not see every item (paging stopped
 early, a window of the latest entries, skipped entries). An item absent from a complete collection becomes
 **gone**; nothing becomes gone after a partial or failed collection.
+
+`warnings` (Veilleur 0.2.0 or later) says why a collection is partial or what it did of note, as stable codes:
+`Collected(items, complete=False, warnings=("budget_exceeded",))`. A code is `[a-z][a-z0-9_]{0,63}`, never free text
+nor a detail from the source; at most 8 are kept, and the server's own (such as `robots_ignored`) come first. An
+invalid code is replaced by `bad_warning`, and the collection still succeeds. The administrator sees them in
+`veilleur sources`; they are not sent to the members.
 
 ## 3. The network
 

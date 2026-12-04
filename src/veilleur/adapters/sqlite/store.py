@@ -326,6 +326,7 @@ class SqliteStore:
             _d(row["last_success"]),
             row["error"],
             _d(row["failing_since"]),
+            tuple(json.loads(row["warnings"])),
         )
 
     def get_source(self, collection_id: str) -> SourceStatus | None:
@@ -334,8 +335,9 @@ class SqliteStore:
 
     def save_source(self, status: SourceStatus) -> None:
         self._run(
-            "INSERT OR REPLACE INTO source_status (id, collector, last_attempt, last_success, error, failing_since)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO source_status"
+            " (id, collector, last_attempt, last_success, error, failing_since, warnings)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 status.collection_id,
                 status.collector,
@@ -343,6 +345,7 @@ class SqliteStore:
                 _t(status.last_success),
                 status.error,
                 _t(status.failing_since),
+                _json(list(status.warnings)),
             ),
         )
 
