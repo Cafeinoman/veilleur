@@ -290,7 +290,7 @@ Produit : un Veilleur qui lit `robots.txt` selon RFC 9309, respecte `Crawl-delay
 - **Références.** ADR-0027 ; SPEC DV-05, EF-05, §7.2.
 - **Risques.** Changement du port vu par le cœur : le port `HttpClient` des greffons ne doit pas changer.
 - **Effort.** M
-- **Statut.** fait (réserves R63 et R64)
+- **Statut.** fait (PR #29, réserves R63 et R64)
 
 ### J9-L3 — Politique `warn`/`enforce` et alerte au premier passage outre
 
