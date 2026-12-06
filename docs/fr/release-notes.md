@@ -4,6 +4,7 @@
 
 ### Changements
 
+- **Avertissements de collecte** (API des greffons, ajout) : `Collected` gagne `warnings`, des codes stables qui disent pourquoi une collecte est partielle ; `veilleur sources` les montre dans une nouvelle colonne. Un greffon qui s'en sert exige Veilleur 0.2.0 ou ultérieur. `SourceStatus` gagne aussi `warnings`. La base est migrée (schéma 3), après une sauvegarde.
 - **Webhook** : le corps désigne le jumelage par son `key_id`, dans un membre `pairing`, et ne transmet plus son `topic` ntfy, dont un tiers aurait pu se servir pour lire les notifications du jumelage. Un récepteur de webhook qui lisait `topic` doit lire `pairing` à la place.
 
 ## 0.1.0

@@ -79,6 +79,10 @@ SOURCE_ERRORS: dict[str, str] = {
 }
 HTTP_STATUS = N_("the source answered with HTTP status {status}")
 
+SOURCE_WARNINGS: dict[str, str] = {
+    "bad_warning": N_("the collector gave an invalid warning"),
+}
+
 EVENTS: dict[str, str] = {
     "pairing_created": N_("pairing {key_id} created"),
     "pairing_revoked": N_("pairing {key_id} revoked"),
@@ -120,4 +124,10 @@ def source_error(code: str) -> str:
     template = SOURCE_ERRORS.get(code)
     if template is None and code.startswith("http_") and code[5:].isdigit():
         return i18n._(HTTP_STATUS).format(status=code[5:])
+    return code if template is None else i18n._(template)
+
+
+def source_warning(code: str) -> str:
+    """A collection's warning, translated; a plugin's own code is shown as is (DV-05)."""
+    template = SOURCE_WARNINGS.get(code)
     return code if template is None else i18n._(template)

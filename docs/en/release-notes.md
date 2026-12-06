@@ -4,6 +4,7 @@
 
 ### Changes
 
+- **Collection warnings** (plugin API, additive): `Collected` gains `warnings`, stable codes that say why a collection is partial; `veilleur sources` shows them in a new column. A plugin that uses it needs Veilleur 0.2.0 or later. `SourceStatus` gains `warnings` too. The database is migrated (schema 3), after a backup.
 - **Webhook**: the body names the pairing by its `key_id` in a `pairing` member and no longer carries its ntfy `topic`, which a third party could have used to read the pairing's notifications. A webhook receiver that read `topic` must read `pairing` instead.
 
 ## 0.1.0

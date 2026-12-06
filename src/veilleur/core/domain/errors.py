@@ -55,6 +55,8 @@ HOST_QUOTA_EXCEEDED = "host_quota_exceeded"
 CRAWL_DELAY_TOO_LONG = "crawl_delay_too_long"
 SELECTOR_NO_MATCH = "selector_no_match"
 BAD_SELECTOR = "bad_selector"
+# Warnings of a collection (spec DV-05): not errors, the collection succeeds.
+BAD_WARNING = "bad_warning"
 
 CODES = frozenset(
     {

@@ -17,6 +17,8 @@ RETENTION_DAYS = 90
 """Packages, gone items and finished jobs are kept 90 days (spec EF-45)."""
 MAX_ITEM_DEPTH = 100
 """Nesting levels allowed in the fields of an item, the `fields` object counting as one (spec EF-05, decision D19)."""
+MAX_WARNINGS = 8
+"""Warnings kept per collection (spec DV-05, decision D12)."""
 
 
 def canonical_json(value: Any) -> bytes:
@@ -182,10 +184,12 @@ class CollectedItem:
 @dataclass(frozen=True)
 class Collected:
     """Result of a collection. `complete` is False when the collector knows it did not see every item (paging
-    stopped early, items skipped): no item is then considered gone (EF-31)."""
+    stopped early, items skipped): no item is then considered gone (EF-31). `warnings` are stable codes that say why
+    it is partial or what it did of note (DV-05): `[a-z][a-z0-9_]{0,63}`, at most `MAX_WARNINGS` kept."""
 
     items: tuple[CollectedItem, ...]
     complete: bool = True
+    warnings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -230,7 +234,7 @@ class ItemChange:
 
 @dataclass(frozen=True)
 class SourceStatus:
-    """State of a collection (EF-05): `error` is a stable code, never internal detail."""
+    """State of a collection (EF-05): `error` and `warnings` are stable codes, never internal detail (DV-05)."""
 
     collection_id: str
     collector: str
@@ -238,6 +242,7 @@ class SourceStatus:
     last_success: datetime | None
     error: str | None
     failing_since: datetime | None = None
+    warnings: tuple[str, ...] = ()
 
     @property
     def ok(self) -> bool:

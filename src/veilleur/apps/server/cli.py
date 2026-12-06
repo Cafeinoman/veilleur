@@ -29,7 +29,7 @@ from veilleur_protocol import PairingCode, ProtocolError, b64u_encode
 
 from . import config as config_module
 from .context import App, ntfy_for_pairing, open_app, synchronise_team
-from .messages import error_message, event_message, source_error
+from .messages import error_message, event_message, source_error, source_warning
 
 Opener = Callable[[config_module.Config], App]
 
@@ -278,11 +278,19 @@ def _cmd_round(app: App) -> None:
 
 
 def _cmd_sources(app: App) -> None:
-    rows = [[_("collection"), _("collector"), _("last attempt"), _("last success"), _("state")]]
+    rows = [[_("collection"), _("collector"), _("last attempt"), _("last success"), _("state"), _("warnings")]]
     for status in app.store.list_sources():
         state = _("ok") if status.error is None else source_error(status.error)
+        warnings = "; ".join(source_warning(code) for code in status.warnings) or "-"
         rows.append(
-            [status.collection_id, status.collector, _time(status.last_attempt), _time(status.last_success), state]
+            [
+                status.collection_id,
+                status.collector,
+                _time(status.last_attempt),
+                _time(status.last_success),
+                state,
+                warnings,
+            ]
         )
     _table(rows)
 
